@@ -75,17 +75,25 @@ const getMyAppointments = async (req, res) => {
 // @access  Private (Doctor or Admin)
 const updateAppointmentStatus = async (req, res) => {
     const { status } = req.body;
+    const validStatuses = ['pending', 'approved', 'cancelled', 'completed'];
+
+    if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({ message: `Invalid status. Allowed values: ${validStatuses.join(', ')}` });
+    }
 
     try {
         const appointment = await Appointment.findById(req.params.id);
 
         if (appointment) {
-            if (req.user.role === 'admin' || (req.user.role === 'doctor' && appointment.doctorId.toString() === req.user._id.toString())) {
+            const isAssignedDoctor = req.user.role === 'doctor' && appointment.doctorId.toString() === req.user._id.toString();
+            const isAdmin = req.user.role === 'admin';
+
+            if (isAdmin || isAssignedDoctor) {
                 appointment.status = status;
                 const updatedAppointment = await appointment.save();
                 res.json(updatedAppointment);
             } else {
-                res.status(401).json({ message: 'Not authorized to update this appointment' });
+                res.status(403).json({ message: 'Not authorized to update this appointment' });
             }
         } else {
             res.status(404).json({ message: 'Appointment not found' });

@@ -172,6 +172,8 @@ Booking Management System/
 | GET | `/api/admin/stats` | Admin | Get dashboard statistics |
 | GET | `/api/admin/users` | Admin | Get all users |
 | PUT | `/api/admin/users/:id/role` | Admin | Update user role |
+| PUT | `/api/admin/users/:id` | Admin | Update user / doctor profile details |
+| PUT | `/api/admin/doctors/:id/approval` | Admin | Approve or suspend doctor accounts |
 | DELETE | `/api/admin/users/:id` | Admin | Delete a user |
 | GET | `/api/admin/appointments` | Admin | Get all appointments |
 | DELETE | `/api/admin/appointments/:id` | Admin | Delete an appointment |
@@ -181,8 +183,9 @@ Booking Management System/
 ## ⚙️ Prerequisites
 
 - **Node.js** (v16 or higher) — [Download](https://nodejs.org/)
-- **MongoDB** (local instance) — [Download](https://www.mongodb.com/try/download/community)
+- **MongoDB** (local instance or MongoDB Atlas) — [Download](https://www.mongodb.com/try/download/community)
 - **MongoDB Compass** (GUI for database) — [Download](https://www.mongodb.com/products/compass)
+- **Ollama** *(Optional — for local AI features)* — [Download](https://ollama.com/) (Run `ollama run mistral`)
 
 ---
 
@@ -190,12 +193,15 @@ Booking Management System/
 
 ### 1. Clone / Navigate to the project
 ```bash
-cd "Booking Management system"
+git clone https://github.com/YOUR_USERNAME/livcare-booking-system.git
+cd "livcare-booking-system"
 ```
 
-### 2. Install Backend Dependencies
+### 2. Configure Backend Environment
+Copy the example environment template and configure your values:
 ```bash
 cd backend
+cp .env.example .env     # On Windows cmd: copy .env.example .env
 npm install
 ```
 
@@ -205,8 +211,12 @@ cd ../frontend
 npm install
 ```
 
-### 4. Start MongoDB
-Make sure MongoDB is running locally (MongoDB Compass → Connect to `mongodb://127.0.0.1:27017`)
+### 4. Start MongoDB & Ollama (AI)
+- Ensure MongoDB is running locally (e.g. `mongodb://127.0.0.1:27017/doctor_booking`).
+- *(Optional)* For AI features (Symptom Checker & No-Show Predictor), run Ollama in a terminal:
+  ```bash
+  ollama run mistral
+  ```
 
 ### 5. Run the Application
 Open **two separate terminals**:
@@ -230,36 +240,43 @@ http://localhost:5173/
 
 ## 👤 Creating an Admin User
 
+For security, the public registration endpoint only creates `patient` or `doctor` accounts. To create an Admin:
 1. Register a normal account at `http://localhost:5173/register`
 2. Open **MongoDB Compass** → Connect to `mongodb://127.0.0.1:27017`
 3. Navigate to `doctor_booking` database → `users` collection
-4. Find your user document and edit the `role` field from `"patient"` to `"admin"`
+4. Find your user document and edit the `role` field to `"admin"`
 5. Click **Update** → Login again at `http://localhost:5173/login`
-6. You will be redirected to the **Admin Dashboard**
+6. You will be granted access to the **Admin Dashboard**
 
 ---
 
 ## 🧪 Test Flow
 
-1. **Register a Doctor** — Select "Doctor" role, fill specialization & fee
-2. **Register a Patient** — Default role is Patient
-3. **Patient** → Browse Doctors → Book Appointment
-4. **Doctor** → Login → View request → Approve/Reject
-5. **Admin** → Login → Manage users, appointments, view analytics
+1. **Register a Doctor** — Select "Doctor" role, fill specialization & fee (Account starts in **Pending Verification** state).
+2. **Admin Verification** — Admin logs in → goes to **Users** tab → clicks **Approve** on the newly registered doctor.
+3. **Register a Patient** — Default role is Patient (Active immediately).
+4. **Patient** → Browse Verified Doctors → Select slot & Book Appointment.
+5. **Doctor** → Login → View request in Doctor Dashboard → Approve/Complete.
+6. **Admin** → View live revenue analytics for completed appointments and manage users.
 
 ---
 
 ## 🔒 Environment Variables
 
-The `backend/.env` file contains:
+Copy `backend/.env.example` to `backend/.env` and update the parameters:
 
 ```env
 PORT=5000
+NODE_ENV=development
 MONGO_URI=mongodb://127.0.0.1:27017/doctor_booking
-JWT_SECRET=supersecret_key_for_dev_only
+JWT_SECRET=your_strong_random_secret_key_here
+CLIENT_URL=http://localhost:5173
+
+# Optional: Development Demo Seeder password (disabled in production)
+DEMO_USER_PASSWORD=your_secure_dev_seed_password_here
 ```
 
-> ⚠️ **Note:** Change `JWT_SECRET` to a strong random string before deploying to production.
+> ⚠️ **Important:** Never commit your `.env` file to source control. Ensure `JWT_SECRET` is set to a secure, cryptographically random string in production.
 
 ---
 

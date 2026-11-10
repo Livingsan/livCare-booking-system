@@ -5,7 +5,8 @@ const User = require('../models/User');
 // @access  Public
 const getDoctors = async (req, res) => {
     try {
-        const doctors = await User.find({ role: 'doctor' }).select('-password');
+        // Only return doctors who have been approved by admin
+        const doctors = await User.find({ role: 'doctor', isApproved: { $ne: false } }).select('-password');
         res.json(doctors);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -19,10 +20,10 @@ const getDoctorById = async (req, res) => {
     try {
         const doctor = await User.findById(req.params.id).select('-password');
         
-        if (doctor && doctor.role === 'doctor') {
+        if (doctor && doctor.role === 'doctor' && doctor.isApproved !== false) {
             res.json(doctor);
         } else {
-            res.status(404).json({ message: 'Doctor not found' });
+            res.status(404).json({ message: 'Doctor not found or pending approval' });
         }
     } catch (error) {
         res.status(500).json({ message: error.message });

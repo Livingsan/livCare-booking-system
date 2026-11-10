@@ -135,6 +135,7 @@ const updateUserDetails = async (req, res) => {
                 if (req.body.qualifications !== undefined) user.qualifications = req.body.qualifications;
                 if (req.body.about !== undefined) user.about = req.body.about;
                 if (req.body.expertise !== undefined) user.expertise = req.body.expertise;
+                if (req.body.isApproved !== undefined) user.isApproved = Boolean(req.body.isApproved);
             }
 
             const updatedUser = await user.save();
@@ -147,4 +148,29 @@ const updateUserDetails = async (req, res) => {
     }
 };
 
-module.exports = { getAllUsers, deleteUser, updateUserRole, updateUserDetails, getAllAppointments, deleteAppointment, getDashboardStats };
+// @desc    Approve or suspend a doctor account
+// @route   PUT /api/admin/doctors/:id/approval
+// @access  Private/Admin
+const toggleDoctorApproval = async (req, res) => {
+    try {
+        const doctor = await User.findById(req.params.id);
+        if (!doctor || doctor.role !== 'doctor') {
+            return res.status(404).json({ message: 'Doctor not found' });
+        }
+        const { isApproved } = req.body;
+        doctor.isApproved = typeof isApproved === 'boolean' ? isApproved : !doctor.isApproved;
+        const updatedDoctor = await doctor.save();
+        res.json({
+            _id: updatedDoctor._id,
+            name: updatedDoctor.name,
+            email: updatedDoctor.email,
+            role: updatedDoctor.role,
+            isApproved: updatedDoctor.isApproved,
+            message: `Doctor ${updatedDoctor.isApproved ? 'approved' : 'set to pending'}`
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { getAllUsers, deleteUser, updateUserRole, updateUserDetails, getAllAppointments, deleteAppointment, getDashboardStats, toggleDoctorApproval };

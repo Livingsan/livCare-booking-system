@@ -74,12 +74,23 @@ const AdminDashboard = () => {
         }
     };
 
+    const toggleDoctorApproval = async (id, isApproved) => {
+        try {
+            await axios.put(`${API_URL}/admin/doctors/${id}/approval`, { isApproved }, { headers });
+            fetchUsers();
+        } catch (err) {
+            console.error(err);
+            alert(err.response?.data?.message || 'Failed to update approval status');
+        }
+    };
+
     const openEditModal = (u) => {
         setEditUser(u);
         setEditForm({
             name: u.name || '',
             email: u.email || '',
             role: u.role || 'patient',
+            isApproved: u.isApproved !== false,
             specialization: u.specialization || '',
             experience: u.experience || '',
             feesPerConsultation: u.feesPerConsultation || '',
@@ -100,6 +111,8 @@ const AdminDashboard = () => {
             } else {
                 setEditForm({ ...editForm, availableDays: days.filter(d => d !== value) });
             }
+        } else if (type === 'checkbox') {
+            setEditForm({ ...editForm, [name]: checked });
         } else {
             setEditForm({ ...editForm, [name]: value });
         }
@@ -269,10 +282,26 @@ const AdminDashboard = () => {
                                         <tr key={u._id}>
                                             <td>{u.name}</td>
                                             <td>{u.email}</td>
-                                            <td><span className={getBadgeClass(u.role)}>{u.role}</span></td>
+                                            <td>
+                                                <span className={getBadgeClass(u.role)}>{u.role}</span>
+                                                {u.role === 'doctor' && (
+                                                    <span className={`badge ${u.isApproved !== false ? 'badge-approved' : 'badge-pending'}`} style={{ marginLeft: '6px' }}>
+                                                        {u.isApproved !== false ? 'Verified' : 'Pending'}
+                                                    </span>
+                                                )}
+                                            </td>
                                             <td>{new Date(u.createdAt).toLocaleDateString()}</td>
                                             <td>
                                                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                                    {u.role === 'doctor' && (
+                                                        <button 
+                                                            className={`btn btn-sm ${u.isApproved === false ? 'btn-accent' : 'btn-outline'}`}
+                                                            onClick={() => toggleDoctorApproval(u._id, u.isApproved === false)}
+                                                            title={u.isApproved === false ? "Approve Doctor" : "Suspend Doctor"}
+                                                        >
+                                                            {u.isApproved === false ? 'Approve' : 'Suspend'}
+                                                        </button>
+                                                    )}
                                                     {u.role !== 'admin' && (
                                                         <>
                                                             <button className="btn btn-outline btn-sm" onClick={() => openEditModal(u)}>Edit</button>
@@ -361,7 +390,18 @@ const AdminDashboard = () => {
 
                             {editForm.role === 'doctor' && (
                                 <div style={{ background: '#F8FAFC', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-glass)', marginBottom: '1rem' }}>
-                                    <h4 style={{ fontSize: '0.9rem', marginBottom: '1rem', color: 'var(--text-primary)', fontWeight: 600 }}>Doctor Details</h4>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                        <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 600 }}>Doctor Details</h4>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: editForm.isApproved ? 'var(--primary)' : 'var(--text-muted)' }}>
+                                            <input 
+                                                type="checkbox" 
+                                                name="isApproved" 
+                                                checked={Boolean(editForm.isApproved)} 
+                                                onChange={handleEditChange} 
+                                            />
+                                            <span>Verified / Approved</span>
+                                        </label>
+                                    </div>
                                     
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                                         <div className="form-group">

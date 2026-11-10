@@ -20,6 +20,12 @@ const userSchema = mongoose.Schema({
         enum: ['patient', 'doctor', 'admin'],
         default: 'patient'
     },
+    isApproved: {
+        type: Boolean,
+        default: function() {
+            return this.role !== 'doctor';
+        }
+    },
     // Doctor specific fields
     specialization: {
         type: String,

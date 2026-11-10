@@ -116,6 +116,16 @@ const DoctorDashboard = () => {
                     <p>Welcome back, Dr. {user.name}</p>
                 </div>
 
+                {user?.isApproved === false && (
+                    <div style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #F59E0B', color: '#B45309', padding: '1rem 1.25rem', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <span style={{ fontSize: '1.4rem' }}>⏳</span>
+                        <div>
+                            <strong style={{ display: 'block', marginBottom: '2px' }}>Account Pending Verification</strong>
+                            <span style={{ fontSize: '0.9rem' }}>Your doctor profile has been registered and is awaiting administrator approval. Protected doctor tools and booking requests will activate once approved.</span>
+                        </div>
+                    </div>
+                )}
+
                 {activeTab === 'appointments' && (
                     <>
                         <div className="stats-grid">

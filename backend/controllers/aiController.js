@@ -33,16 +33,19 @@ const callOllama = async (prompt) => {
 const symptomChecker = async (req, res) => {
     const { symptoms } = req.body;
 
-    if (!symptoms) {
-        return res.status(400).json({ message: 'Symptoms are required' });
+    if (!symptoms || typeof symptoms !== 'string') {
+        return res.status(400).json({ message: 'Valid symptoms text is required' });
     }
+
+    // Limit input length to prevent token exhaustion / injection attacks
+    const sanitizedSymptoms = symptoms.slice(0, 500).replace(/["\\]/g, ' ');
 
     try {
         // Fetch available specializations from DB to give the AI context
         const doctorsInDb = await User.find({ role: 'doctor' }).select('specialization name feesPerConsultation');
         const availableSpecializations = [...new Set(doctorsInDb.map(d => d.specialization))];
 
-        const prompt = `You are a medical triage assistant. A patient reports the following symptoms: "${symptoms}". 
+        const prompt = `You are a medical triage assistant. A patient reports the following symptoms: "${sanitizedSymptoms}". 
 Analyze the symptoms and provide a short, professional assessment. 
 Also, specify the most likely medical specialization they should consult from this list: ${availableSpecializations.join(', ')}.
 Format your response exactly as valid JSON with two keys: "assessment" (string) and "specialization" (string). Do not include markdown code blocks or any other text.`;

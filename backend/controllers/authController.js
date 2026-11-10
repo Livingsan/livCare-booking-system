@@ -14,15 +14,21 @@ const registerUser = async (req, res) => {
             return res.status(400).json({ message: 'User already exists' });
         }
 
+        // Restrict role: public registration can only create 'patient' or 'doctor'
+        const assignedRole = role === 'doctor' ? 'doctor' : 'patient';
+        // Doctors start unapproved and require admin approval; patients are approved immediately
+        const isApproved = assignedRole !== 'doctor';
+
         const user = await User.create({
             name,
             email,
             password,
-            role: role || 'patient',
-            specialization: role === 'doctor' ? specialization : undefined,
-            experience: role === 'doctor' ? experience : undefined,
-            feesPerConsultation: role === 'doctor' ? feesPerConsultation : undefined,
-            bloodGroup: role === 'patient' ? bloodGroup : undefined
+            role: assignedRole,
+            isApproved,
+            specialization: assignedRole === 'doctor' ? specialization : undefined,
+            experience: assignedRole === 'doctor' ? experience : undefined,
+            feesPerConsultation: assignedRole === 'doctor' ? feesPerConsultation : undefined,
+            bloodGroup: assignedRole === 'patient' ? bloodGroup : undefined
         });
 
         if (user) {
@@ -31,6 +37,7 @@ const registerUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
+                isApproved: user.isApproved,
                 token: generateToken(user._id),
             });
         } else {
@@ -56,6 +63,7 @@ const authUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
+                isApproved: user.isApproved ?? true,
                 token: generateToken(user._id),
             });
         } else {
